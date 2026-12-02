@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BookNBuy — Student Marketplace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF8F4;
+      --surface: #FFFFFF;
+      --surface-alt: #F2EDE4;
+      --border: #DCD4C6;
+      --primary: #C85A32;
+      --primary-soft: #FFE2D6;
+      --secondary: #1E5F5B;
+      --secondary-soft: #D2EAE7;
+      --text: #182026;
+      --muted: #5A656E;
+      --danger: #BA2D2D;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    h1, h2, h3, .brand { font-family: 'Outfit', system-ui, sans-serif; }
+    button, input, select, textarea { font-family: inherit; }
+
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(160deg, var(--secondary-soft) 0%, var(--bg) 50%, var(--primary-soft) 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 28px;
+      box-shadow: 0 12px 36px rgba(24, 32, 38, 0.08);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--secondary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 20px;
+    }
+    .auth-card h1 { font-size: 28px; line-height: 1.15; margin-bottom: 8px; }
+    .auth-card p { color: var(--muted); font-size: 14px; line-height: 1.5; margin-bottom: 20px; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      font-size: 14px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: none;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--secondary); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: #FFE0DF; color: var(--danger); }
+    .btn-full { width: 100%; }
+
+    /* App Shell */
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 20px 80px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-tab {
+      padding: 10px 16px;
+      border-radius: 50px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-tab.active {
+      background: var(--secondary);
+      color: #fff;
+      border-color: var(--secondary);
+    }
+
+    /* Controls & Filters */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 240px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 14px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 8px 14px;
+      border-radius: 50px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Grid & Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
+    }
+    .empty-box {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 24px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .card:hover { transform: translateY(-2px); }
+    .card-cover {
+      height: 150px;
+      background: var(--surface-alt);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+    }
+    .card-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 50px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .price-pill {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--primary);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .cat-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--secondary);
+      padding: 4px 10px;
+      border-radius: 50px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .card-title { font-family: 'Outfit', sans-serif; font-size: 17px; font-weight: 600; }
+    .card-meta { font-size: 12px; color: var(--muted); }
+    .card-desc { font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+    /* Chat Layout */
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
+      min-height: 520px;
+    }
+    @media (max-width: 768px) {
+      .chat-layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .thread-item {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--surface-alt);
+      cursor: pointer;
+    }
+    .thread-item.active { background: var(--secondary-soft); }
+    .messages-area {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 400px;
+    }
+    .bubble {
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .bubble.mine {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble.theirs {
+      align-self: flex-start;
+      background: var(--surface-alt);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .bubble-time { font-size: 10px; opacity: 0.75; margin-top: 4px; text-align: right; }
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .composer input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 50px;
+      border: 1px solid var(--border);
+      outline: none;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 32, 38, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 22px;
+      border: 1px solid var(--border);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN PAGE -->
+  <section id="authView" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand-row">
+        <div class="brand-badge">B</div>
+        <div>
+          <div class="brand" style="font-size: 20px; font-weight: 700;">BookNBuy</div>
+          <div style="font-size: 12px; color: var(--secondary); font-weight: 600;">Student Campus Exchange</div>
+        </div>
+      </div>
+
+      <h1>Buy &amp; sell textbooks, stationery &amp; essentials.</h1>
+      <p>Sign in with your student details to browse campus listings in ₹ Rupees, post your items, and message sellers privately.</p>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginName">Student Name</label>
+          <input id="loginName" type="text" placeholder="Enter your full name" required />
+        </div>
+        <div class="field">
+          <label for="loginEmail">Student Email</label>
+          <input id="loginEmail" type="email" placeholder="you@college.edu" required />
+        </div>
+        <div class="field">
+          <label for="loginCampus">Campus / Hostel</label>
+          <input id="loginCampus" type="text" placeholder="Enter your campus or hostel" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign in to BookNBuy</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- MAIN APP -->
+  <main id="appView" class="app-shell hidden">
+    <header class="topbar">
+      <div class="brand-row" style="margin-bottom: 0;">
+        <div class="brand-badge">B</div>
+        <div>
+          <div class="brand" style="font-size: 22px; font-weight: 700;">BookNBuy</div>
+          <div id="userSubtitle" style="font-size: 12px; color: var(--muted);"></div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="explore">Explore</button>
+        <button class="nav-tab" data-tab="myItems">My Items</button>
+        <button class="nav-tab" data-tab="chats">Private Chats <span id="chatCountBadge"></span></button>
+        <button class="nav-tab" id="openPostModalBtn" style="background: var(--primary); color: #fff; border-color: var(--primary);">+ Post Item</button>
+        <button class="nav-tab" id="logoutBtn">Sign Out</button>
+      </nav>
+    </header>
+
+    <!-- EXPLORE TAB -->
+    <section id="exploreTab">
+      <div class="controls">
+        <input id="searchInput" class="search-box" type="search" placeholder="Search textbooks, pens, calculators…" />
+        <div class="chips" id="categoryChips">
+          <button class="chip active" data-cat="ALL">All</button>
+          <button class="chip" data-cat="BOOKS">Books</button>
+          <button class="chip" data-cat="STATIONERY">Stationery</button>
+          <button class="chip" data-cat="OTHER">Other</button>
+        </div>
+      </div>
+      <div id="exploreGrid" class="grid"></div>
+    </section>
+
+    <!-- MY ITEMS TAB -->
+    <section id="myItemsTab" class="hidden">
+      <h2 style="margin-bottom: 14px;">My Listed Items</h2>
+      <div id="myItemsGrid" class="grid"></div>
+    </section>
+
+    <!-- PRIVATE CHATS TAB -->
+    <section id="chatsTab" class="hidden">
+      <div class="chat-layout">
+        <div class="panel">
+          <div class="panel-header">
+            <span>🔒 Private Conversations</span>
+          </div>
+          <div id="threadList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span id="activeChatHeader">Select a conversation</span>
+            <span id="activeChatListingPrice" style="color: var(--primary);"></span>
+          </div>
+          <div id="messagesArea" class="messages-area">
+            <div style="color: var(--muted); text-align: center; margin: auto;">
+              Open any item and click <strong>Message Seller</strong> to start a private chat.
+            </div>
+          </div>
+          <form id="chatComposer" class="composer hidden">
+            <input id="chatMessageInput" type="text" placeholder="Write a private message…" required />
+            <button type="submit" class="btn btn-primary">Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LISTING DETAIL MODAL -->
+  <div id="detailModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="detailTitle">Item Details</h2>
+        <button class="btn btn-outline" id="closeDetailBtn" style="min-height: 36px; padding: 6px 12px;">Close</button>
+      </div>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <!-- POST ITEM MODAL -->
+  <div id="postModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Post Item for Sale</h2>
+        <button class="btn btn-outline" id="closePostBtn" style="min-height: 36px; padding: 6px 12px;">Close</button>
+      </div>
+      <form id="postForm">
+        <div class="field">
+          <label for="itemTitle">Title</label>
+          <input id="itemTitle" type="text" placeholder="e.g. Engineering Mathematics Vol. 1" required />
+        </div>
+        <div class="field">
+          <label for="itemCategory">Category</label>
+          <select id="itemCategory">
+            <option value="BOOKS">Books</option>
+            <option value="STATIONERY">Stationery</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="itemPrice">Price (₹)</label>
+          <input id="itemPrice" type="number" min="0" step="1" placeholder="250" required />
+        </div>
+        <div class="field">
+          <label for="itemCondition">Condition</label>
+          <select id="itemCondition">
+            <option value="Brand New">Brand New</option>
+            <option value="Like New">Like New</option>
+            <option value="Good" selected>Good</option>
+            <option value="Well Used">Well Used</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="itemPickup">Campus Pickup Location</label>
+          <input id="itemPickup" type="text" placeholder="e.g. Main Library Steps" required />
+        </div>
+        <div class="field">
+          <label for="itemDesc">Description</label>
+          <textarea id="itemDesc" rows="3" placeholder="Edition, highlights, accessories included…"></textarea>
+        </div>
+        <div class="field">
+          <label for="itemPhoto">Photo (Optional)</label>
+          <input id="itemPhoto" type="file" accept="image/*" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Publish Listing</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'booknbuy_live_state_v1';
+
+    let state = loadState();
+    let activeTab = 'explore';
+    let selectedCategory = 'ALL';
+    let activeChatId = null;
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+      return { user: null, listings: [], chats: [] };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatRupees(amount) {
+      if (!amount || amount <= 0) return 'Free';
+      return '₹' + Number(amount).toLocaleString('en-IN');
+    }
+
+    function categoryEmoji(cat) {
+      if (cat === 'BOOKS') return '📚';
+      if (cat === 'STATIONERY') return '✏️';
+      return '🎒';
+    }
+
+    function render() {
+      const authView = document.getElementById('authView');
+      const appView = document.getElementById('appView');
+
+      if (!state.user) {
+        authView.classList.remove('hidden');
+        appView.classList.add('hidden');
+        return;
+      }
+
+      authView.classList.add('hidden');
+      appView.classList.remove('hidden');
+      document.getElementById('userSubtitle').textContent =
+        `${state.user.name} • ${state.user.campus}`;
+
+      const myChats = state.chats.filter(
+        c => c.buyerEmail === state.user.email || c.sellerEmail === state.user.email
+      );
+      document.getElementById('chatCountBadge').textContent =
+        myChats.length ? `(${myChats.length})` : '';
+
+      document.querySelectorAll('.nav-tab[data-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === activeTab);
+      });
+
+      document.getElementById('exploreTab').classList.toggle('hidden', activeTab !== 'explore');
+      document.getElementById('myItemsTab').classList.toggle('hidden', activeTab !== 'myItems');
+      document.getElementById('chatsTab').classList.toggle('hidden', activeTab !== 'chats');
+
+      renderExplore();
+      renderMyItems();
+      renderChats(myChats);
+    }
+
+    function renderExplore() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const grid = document.getElementById('exploreGrid');
+      const items = state.listings.filter(item => {
+        if (item.status !== 'available') return false;
+        const catOk = selectedCategory === 'ALL' || item.category === selectedCategory;
+        const qOk = !query ||
+          item.title.toLowerCase().includes(query) ||
+          item.description.toLowerCase().includes(query) ||
+          item.sellerName.toLowerCase().includes(query);
+        return catOk && qOk;
+      });
+
+      grid.innerHTML = '';
+      if (!items.length) {
+        grid.innerHTML = `
+          <div class="empty-box">
+            <h3 style="margin-bottom:6px; color:var(--text);">No items listed yet</h3>
+            <p>Click <strong>+ Post Item</strong> above to list your books, stationery, or essentials.</p>
+          </div>
+        `;
+        return;
+      }
+      items.forEach(item => grid.appendChild(createListingCard(item)));
+    }
+
+    function renderMyItems() {
+      const grid = document.getElementById('myItemsGrid');
+      const mine = state.listings.filter(i => i.sellerEmail === state.user.email);
+      grid.innerHTML = '';
+      if (!mine.length) {
+        grid.innerHTML = `
+          <div class="empty-box">
+            <h3 style="margin-bottom:6px; color:var(--text);">Your shelf is empty</h3>
+            <p>Post an item to start selling to students on campus.</p>
+          </div>
+        `;
+        return;
+      }
+      mine.forEach(item => grid.appendChild(createListingCard(item, true)));
+    }
+
+    function createListingCard(item, isOwnerView = false) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="card-cover">
+          ${item.image ? `<img src="${item.image}" alt="${escapeHtml(item.title)}">` : categoryEmoji(item.category)}
+          <span class="cat-pill">${item.category}</span>
+          <span class="price-pill">${formatRupees(item.priceInRupees)}</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title">${escapeHtml(item.title)}</div>
+          <div class="card-meta">${escapeHtml(item.condition)} • 📍 ${escapeHtml(item.pickupLocation)}</div>
+          <div class="card-desc">${escapeHtml(item.description || 'No description provided.')}</div>
+          <div class="card-meta" style="margin-top:auto; padding-top:8px;">
+            Seller: ${escapeHtml(item.sellerName)} ${isOwnerView ? `• <strong>${item.status.toUpperCase()}</strong>` : ''}
+          </div>
+        </div>
+      `;
+      card.addEventListener('click', () => openDetailModal(item));
+      return card;
+    }
+
+    function openDetailModal(item) {
+      const isOwner = item.sellerEmail === state.user.email;
+      const modal = document.getElementById('detailModal');
+      document.getElementById('detailTitle').textContent = item.title;
+
+      document.getElementById('detailContent').innerHTML = `
+        <div style="margin-bottom:14px;">
+          <span class="badge" style="background:var(--secondary-soft); color:var(--secondary);">${item.category}</span>
+          <span class="badge" style="background:var(--surface-alt);">${escapeHtml(item.condition)}</span>
+          <span class="badge" style="background:var(--primary-soft); color:var(--primary);">${formatRupees(item.priceInRupees)}</span>
+        </div>
+        ${item.image ? `<img src="${item.image}" style="width:100%; border-radius:14px; max-height:220px; object-fit:cover; margin-bottom:14px;" />` : ''}
+        <p style="font-size:14px; line-height:1.5; margin-bottom:14px;">${escapeHtml(item.description || 'No additional notes.')}</p>
+        <div style="background:var(--surface-alt); padding:12px; border-radius:12px; font-size:13px; margin-bottom:16px;">
+          <div><strong>Seller:</strong> ${escapeHtml(item.sellerName)} (${escapeHtml(item.sellerCampus)})</div>
+          <div style="margin-top:4px;"><strong>Pickup:</strong> ${escapeHtml(item.pickupLocation)}</div>
+        </div>
+        ${isOwner ? `
+          <div style="display:flex; gap:8px;">
+            <button id="toggleSoldBtn" class="btn btn-secondary" style="flex:1;">
+              ${item.status === 'sold' ? 'Mark Available' : 'Mark as Sold'}
+            </button>
+            <button id="deleteItemBtn" class="btn btn-danger">Delete</button>
+          </div>
+        ` : `
+          <button id="msgSellerBtn" class="btn btn-primary btn-full">💬 Message Seller Privately</button>
+        `}
+      `;
+
+      modal.classList.remove('hidden');
+
+      if (isOwner) {
+        document.getElementById('toggleSoldBtn').onclick = () => {
+          item.status = item.status === 'sold' ? 'available' : 'sold';
+          saveState();
+          modal.classList.add('hidden');
+          render();
+        };
+        document.getElementById('deleteItemBtn').onclick = () => {
+          state.listings = state.listings.filter(l => l.id !== item.id);
+          saveState();
+          modal.classList.add('hidden');
+          render();
+        };
+      } else {
+        document.getElementById('msgSellerBtn').onclick = () => {
+          modal.classList.add('hidden');
+          startOrOpenPrivateChat(item);
+        };
+      }
+    }
+
+    function startOrOpenPrivateChat(item) {
+      const chatId = `${item.id}__${state.user.email}`;
+      let chat = state.chats.find(c => c.id === chatId);
+      if (!chat) {
+        chat = {
+          id: chatId,
+          listingId: item.id,
+          listingTitle: item.title,
+          listingPrice: item.priceInRupees,
+          sellerEmail: item.sellerEmail,
+          sellerName: item.sellerName,
+          buyerEmail: state.user.email,
+          buyerName: state.user.name,
+          messages: []
+        };
+        state.chats.unshift(chat);
+        saveState();
+      }
+      activeChatId = chat.id;
+      activeTab = 'chats';
+      render();
+    }
+
+    function renderChats(myChats) {
+      const listEl = document.getElementById('threadList');
+      const msgsEl = document.getElementById('messagesArea');
+      const composer = document.getElementById('chatComposer');
+
+      listEl.innerHTML = myChats.length
+        ? ''
+        : '<div style="padding:16px; color:var(--muted); font-size:13px;">No private chats yet.</div>';
+
+      myChats.forEach(chat => {
+        const isBuyer = chat.buyerEmail === state.user.email;
+        const otherName = isBuyer ? chat.sellerName : chat.buyerName;
+        const lastMsg = chat.messages[chat.messages.length - 1];
+        const row = document.createElement('div');
+        row.className = 'thread-item' + (chat.id === activeChatId ? ' active' : '');
+        row.innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:700;">
+            <span>${escapeHtml(otherName)}</span>
+            <span style="color:var(--primary);">${formatRupees(chat.listingPrice)}</span>
+          </div>
+          <div style="font-size:12px; color:var(--secondary); font-weight:600; margin:2px 0;">
+            ${escapeHtml(chat.listingTitle)}
+          </div>
+          <div style="font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${lastMsg ? escapeHtml(lastMsg.text) : 'Tap to start private chat'}
+          </div>
+        `;
+        row.onclick = () => {
+          activeChatId = chat.id;
+          render();
+        };
+        listEl.appendChild(row);
+      });
+
+      const currentChat = myChats.find(c => c.id === activeChatId);
+      if (!currentChat) {
+        document.getElementById('activeChatHeader').textContent = 'Select a conversation';
+        document.getElementById('activeChatListingPrice').textContent = '';
+        composer.classList.add('hidden');
+        return;
+      }
+
+      const otherName = currentChat.buyerEmail === state.user.email
+        ? currentChat.sellerName
+        : currentChat.buyerName;
+      document.getElementById('activeChatHeader').textContent =
+        `🔒 ${otherName} • ${currentChat.listingTitle}`;
+      document.getElementById('activeChatListingPrice').textContent =
+        formatRupees(currentChat.listingPrice);
+
+      msgsEl.innerHTML = currentChat.messages.length
+        ? ''
+        : `<div style="margin:auto; color:var(--muted); font-size:13px; text-align:center;">
+             Private chat between you and ${escapeHtml(otherName)}. Say hello!
+           </div>`;
+
+      currentChat.messages.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'bubble ' + (m.senderEmail === state.user.email ? 'mine' : 'theirs');
+        div.innerHTML = `
+          <div>${escapeHtml(m.text)}</div>
+          <div class="bubble-time">${escapeHtml(m.time)}</div>
+        `;
+        msgsEl.appendChild(div);
+      });
+
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+      composer.classList.remove('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.user = {
+        name: document.getElementById('loginName').value.trim(),
+        email: document.getElementById('loginEmail').value.trim().toLowerCase(),
+        campus: document.getElementById('loginCampus').value.trim()
+      };
+      saveState();
+      render();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      state.user = null;
+      activeChatId = null;
+      saveState();
+      render();
+    });
+
+    document.querySelectorAll('.nav-tab[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderExplore);
+
+    document.querySelectorAll('#categoryChips .chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        selectedCategory = chip.dataset.cat;
+        document.querySelectorAll('#categoryChips .chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        renderExplore();
+      });
+    });
+
+    document.getElementById('openPostModalBtn').addEventListener('click', () => {
+      document.getElementById('postModal').classList.remove('hidden');
+    });
+    document.getElementById('closePostBtn').addEventListener('click', () => {
+      document.getElementById('postModal').classList.add('hidden');
+    });
+    document.getElementById('closeDetailBtn').addEventListener('click', () => {
+      document.getElementById('detailModal').classList.add('hidden');
+    });
+
+    document.getElementById('postForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const file = document.getElementById('itemPhoto').files[0];
+      let imageData = '';
+      if (file) {
+        imageData = await new Promise(resolve => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      state.listings.unshift({
+        id: 'lst_' + Date.now(),
+        sellerEmail: state.user.email,
+        sellerName: state.user.name,
+        sellerCampus: state.user.campus,
+        title: document.getElementById('itemTitle').value.trim(),
+        category: document.getElementById('itemCategory').value,
+        priceInRupees: Number(document.getElementById('itemPrice').value) || 0,
+        condition: document.getElementById('itemCondition').value,
+        pickupLocation: document.getElementById('itemPickup').value.trim(),
+        description: document.getElementById('itemDesc').value.trim(),
+        status: 'available',
+        image: imageData
+      });
+      saveState();
+      e.target.reset();
+      document.getElementById('postModal').classList.add('hidden');
+      activeTab = 'explore';
+      render();
+    });
+
+    document.getElementById('chatComposer').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('chatMessageInput');
+      const text = input.value.trim();
+      if (!text || !activeChatId) return;
+
+      const chat = state.chats.find(c => c.id === activeChatId);
+      if (!chat) return;
+      chat.messages.push({
+        senderEmail: state.user.email,
+        text,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      input.value = '';
+      saveState();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

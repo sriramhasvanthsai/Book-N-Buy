@@ -1,0 +1,275 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             'email' in request.auth.token &&
+             request.auth.token.email == 'sriramhasvanthsai@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.campus is string && data.campus.size() <= 80;
+    }
+
+    function isValidListing(data) {
+      return data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+             data.sellerCampus is string && data.sellerCampus.size() >= 1 && data.sellerCampus.size() <= 80 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.category is string && data.category in ['BOOKS', 'STATIONERY', 'OTHER'] &&
+             data.priceInRupees is int && data.priceInRupees >= 0 && data.priceInRupees <= 1000000 &&
+             data.condition is string && data.condition in ['Brand New', 'Like New', 'Good', 'Well Used'] &&
+             data.pickupLocation is string && data.pickupLocation.size() >= 2 && data.pickupLocation.size() <= 100 &&
+             data.description is string && data.description.size() <= 600 &&
+             data.status is string && data.status in ['available', 'sold'] &&
+             data.visibility is string && data.visibility == 'public' &&
+             (!('imageData' in data) || (data.imageData is string && data.imageData.size() <= 250000));
+    }
+
+    function isValidChatThread(data) {
+      return isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 100 &&
+             data.listingPrice is int && data.listingPrice >= 0 && data.listingPrice <= 1000000 &&
+             data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+             data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
+             data.participantIds is list && data.participantIds.size() == 2 &&
+             data.participantIds[0] is string && data.participantIds[1] is string &&
+             data.buyerId in data.participantIds && data.sellerId in data.participantIds &&
+             data.lastMessageText is string && data.lastMessageText.size() <= 500 &&
+             data.lastMessageSenderId is string && data.lastMessageSenderId.size() <= 128;
+    }
+
+    function isValidChatMessage(data) {
+      return data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.participantIds is list && data.participantIds.size() == 2 &&
+             data.participantIds[0] is string && data.participantIds[1] is string &&
+             data.senderId in data.participantIds;
+    }
+
+    function isValidAdminEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.role is string && data.role == 'admin';
+    }
+
+    // 1. Private User Profiles (contains PII email)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'campus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'campus', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().email == existing().email &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'campus', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 2. Shared Public Listings (visible to all signed-in students; writable only by seller)
+    match /listings/{listingId} {
+      allow get: if isSignedIn() &&
+                    isValidId(listingId) &&
+                    (existing().visibility == 'public' || existing().sellerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'public' || resource.data.sellerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().status == 'available' &&
+                       incoming().visibility == 'public' &&
+                       incoming().keys().hasAll([
+                         'sellerId', 'sellerName', 'sellerCampus', 'title', 'category',
+                         'priceInRupees', 'condition', 'pickupLocation', 'description',
+                         'status', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'sellerId', 'sellerName', 'sellerCampus', 'title', 'category',
+                         'priceInRupees', 'condition', 'pickupLocation', 'description',
+                         'status', 'visibility', 'imageData', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidListing(incoming()) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidListing(incoming()) &&
+                       (existing().sellerId == request.auth.uid || isAdmin()) &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+                         (
+                           existing().sellerId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'category', 'priceInRupees', 'condition',
+                             'pickupLocation', 'description', 'sellerName',
+                             'sellerCampus', 'imageData', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       (existing().sellerId == request.auth.uid || isAdmin());
+    }
+
+    // 2b. Administrator Registry
+    match /admins/{adminId} {
+      allow get: if isSignedIn() &&
+                    isValidId(adminId) &&
+                    (request.auth.uid == adminId || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(adminId) &&
+                       incoming().userId == adminId &&
+                       incoming().keys().hasAll(['userId', 'email', 'role', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'role', 'createdAt']) &&
+                       isValidAdminEntry(incoming()) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // 3. Private Buyer-Seller Conversations
+    match /chats/{chatId} {
+      allow get: if isSignedIn() &&
+                    isValidId(chatId) &&
+                    request.auth.uid in existing().participantIds;
+
+      allow list: if isSignedIn() &&
+                     request.auth.uid in resource.data.participantIds;
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().sellerId != request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'listingId', 'listingTitle', 'listingPrice',
+                         'sellerId', 'sellerName', 'buyerId', 'buyerName',
+                         'participantIds', 'lastMessageText', 'lastMessageSenderId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'listingId', 'listingTitle', 'listingPrice',
+                         'sellerId', 'sellerName', 'buyerId', 'buyerName',
+                         'participantIds', 'lastMessageText', 'lastMessageSenderId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidChatThread(incoming()) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId;
+
+      allow update: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       request.auth.uid in existing().participantIds &&
+                       isValidChatThread(incoming()) &&
+                       incoming().listingId == existing().listingId &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().buyerId == existing().buyerId &&
+                       incoming().participantIds == existing().participantIds &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (incoming().lastMessageSenderId == '' || incoming().lastMessageSenderId == request.auth.uid) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'lastMessageText', 'lastMessageSenderId', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+
+      // 4. Messages Subcollection (denormalized participantIds for rule-aligned list queries)
+      match /messages/{messageId} {
+        allow get: if isSignedIn() &&
+                      isValidId(chatId) &&
+                      isValidId(messageId) &&
+                      request.auth.uid in existing().participantIds;
+
+        allow list: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       request.auth.uid in resource.data.participantIds;
+
+        allow create: if isSignedIn() &&
+                         isValidId(chatId) &&
+                         isValidId(messageId) &&
+                         incoming().senderId == request.auth.uid &&
+                         incoming().keys().hasAll(['senderId', 'senderName', 'text', 'participantIds', 'createdAt']) &&
+                         incoming().keys().hasOnly(['senderId', 'senderName', 'text', 'participantIds', 'createdAt']) &&
+                         isValidChatMessage(incoming()) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         exists(/databases/$(database)/documents/chats/$(chatId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds &&
+                         incoming().participantIds == get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

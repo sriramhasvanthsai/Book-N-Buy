@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student profile and private contact information",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student display name shown on listings and chats"
+        },
+        "email": {
+          "type": "string",
+          "description": "Student Google account email (private PII)"
+        },
+        "campus": {
+          "type": "string",
+          "description": "Student campus or hostel name"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "displayName", "email", "campus", "createdAt", "updatedAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Public campus marketplace item visible to all signed-in students",
+      "type": "object",
+      "properties": {
+        "sellerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the seller"
+        },
+        "sellerName": {
+          "type": "string",
+          "description": "Display name of the seller"
+        },
+        "sellerCampus": {
+          "type": "string",
+          "description": "Campus or hostel of the seller"
+        },
+        "title": {
+          "type": "string",
+          "description": "Item title"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["BOOKS", "STATIONERY", "OTHER"],
+          "description": "Item category"
+        },
+        "priceInRupees": {
+          "type": "integer",
+          "description": "Item price in Indian Rupees (0 means Free)"
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["Brand New", "Like New", "Good", "Well Used"],
+          "description": "Item physical condition"
+        },
+        "pickupLocation": {
+          "type": "string",
+          "description": "Campus pickup spot"
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional detailed notes about the item"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "sold"],
+          "description": "Listing availability status"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public visibility marker for shared marketplace queries"
+        },
+        "imageData": {
+          "type": "string",
+          "description": "Optional compressed JPEG base64 data URI"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "sellerId",
+        "sellerName",
+        "sellerCampus",
+        "title",
+        "category",
+        "priceInRupees",
+        "condition",
+        "pickupLocation",
+        "description",
+        "status",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Private 1-to-1 conversation between a buyer and a seller about a listing",
+      "type": "object",
+      "properties": {
+        "listingId": {
+          "type": "string",
+          "description": "Referenced listing document ID"
+        },
+        "listingTitle": {
+          "type": "string",
+          "description": "Snapshot title of the listing"
+        },
+        "listingPrice": {
+          "type": "integer",
+          "description": "Snapshot price in Rupees of the listing"
+        },
+        "sellerId": {
+          "type": "string",
+          "description": "Seller UID"
+        },
+        "sellerName": {
+          "type": "string",
+          "description": "Seller display name"
+        },
+        "buyerId": {
+          "type": "string",
+          "description": "Buyer UID"
+        },
+        "buyerName": {
+          "type": "string",
+          "description": "Buyer display name"
+        },
+        "participantIds": {
+          "type": "array",
+          "description": "Exactly two participant UIDs [buyerId, sellerId]"
+        },
+        "lastMessageText": {
+          "type": "string",
+          "description": "Preview of the most recent message"
+        },
+        "lastMessageSenderId": {
+          "type": "string",
+          "description": "UID of the sender of the most recent message"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "listingId",
+        "listingTitle",
+        "listingPrice",
+        "sellerId",
+        "sellerName",
+        "buyerId",
+        "buyerName",
+        "participantIds",
+        "lastMessageText",
+        "lastMessageSenderId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual private message inside a chat thread",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string",
+          "description": "UID of the message sender"
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Display name of the message sender"
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body"
+        },
+        "participantIds": {
+          "type": "array",
+          "description": "Denormalized participant UIDs matching parent ChatThread"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["senderId", "senderName", "text", "participantIds", "createdAt"]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Authorized administrator record keyed by Firebase Auth UID",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator"
+        },
+        "email": {
+          "type": "string",
+          "description": "Administrator email address"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role identifier"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile documents scoped strictly to the owning user"
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Shared public marketplace listings visible to all signed-in students"
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Private buyer-seller conversation threads restricted to participants"
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages within a private conversation thread"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Administrator registry for marketplace moderation"
+    }
+  }
+}

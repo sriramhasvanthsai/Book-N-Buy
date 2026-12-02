@@ -1,0 +1,6 @@
+{
+  "name": "BookNBuy",
+  "description": "Student campus marketplace for buying and selling textbooks, stationery, and essentials with search, filtering, and private buyer-seller chats.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
